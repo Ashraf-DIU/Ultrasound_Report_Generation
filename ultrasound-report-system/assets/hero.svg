@@ -1,0 +1,224 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="100%" height="100%" role="img" aria-label="Ultrasound Report Generator (US-RAG) Animated Hero Banner">
+  <defs>
+    <!-- Background gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050b14"/>
+      <stop offset="50%" stop-color="#0a1628"/>
+      <stop offset="100%" stop-color="#071322"/>
+    </linearGradient>
+
+    <!-- Accent cyan-teal gradient -->
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="50%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+
+    <!-- Ultrasound sector beam gradient -->
+    <radialGradient id="beamGrad" cx="50%" cy="0%" r="100%" fx="50%" fy="0%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#06b6d4" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.0"/>
+    </radialGradient>
+
+    <!-- Sweeping radar line gradient -->
+    <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.05"/>
+    </linearGradient>
+
+    <!-- Soft glow filter -->
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Subtle grid pattern -->
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.7" stroke-opacity="0.45"/>
+    </pattern>
+
+    <!-- Clip path for ultrasound sector -->
+    <clipPath id="sectorClip">
+      <path d="M 190 78 L 80 282 A 220 220 0 0 0 300 282 Z"/>
+    </clipPath>
+
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 800; letter-spacing: -0.5px; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 400; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+      @keyframes sweep {
+        0%   { transform: rotate(-27deg); }
+        50%  { transform: rotate(27deg); }
+        100% { transform: rotate(-27deg); }
+      }
+      @keyframes pulseRing {
+        0%   { opacity: 0.75; transform: scale(0.85); }
+        70%  { opacity: 0.15; transform: scale(1.12); }
+        100% { opacity: 0; transform: scale(1.2); }
+      }
+      @keyframes flowDash {
+        to { stroke-dashoffset: -48; }
+      }
+      @keyframes floatSoft {
+        0%, 100% { transform: translateY(0px); }
+        50%      { transform: translateY(-4px); }
+      }
+      @keyframes blinkDot {
+        0%, 100% { opacity: 1; }
+        50%      { opacity: 0.3; }
+      }
+      @keyframes waveShift {
+        0%   { stroke-dashoffset: 0; }
+        100% { stroke-dashoffset: -240; }
+      }
+
+      .sweep-arm {
+        transform-origin: 190px 78px;
+        animation: sweep 4.2s ease-in-out infinite;
+      }
+      .pulse-dot {
+        animation: blinkDot 1.8s ease-in-out infinite;
+      }
+      .flow-line {
+        stroke-dasharray: 8 8;
+        animation: flowDash 1.4s linear infinite;
+      }
+      .card-float-1 { animation: floatSoft 4s ease-in-out infinite; }
+      .card-float-2 { animation: floatSoft 4s ease-in-out 0.6s infinite; }
+      .card-float-3 { animation: floatSoft 4s ease-in-out 1.2s infinite; }
+      .wave-line {
+        stroke-dasharray: 240;
+        animation: waveShift 3.5s linear infinite;
+      }
+    </style>
+  </defs>
+
+  <!-- Base background -->
+  <rect width="1200" height="400" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="400" rx="16" fill="url(#grid)"/>
+
+  <!-- Ambient radial glow -->
+  <circle cx="190" cy="190" r="190" fill="#06b6d4" opacity="0.06"/>
+  <circle cx="960" cy="140" r="220" fill="#10b981" opacity="0.05"/>
+
+  <!-- Outer subtle border -->
+  <rect x="1" y="1" width="1198" height="398" rx="15" fill="none" stroke="#1e3a5f" stroke-width="1.5"/>
+
+  <!-- ================= LEFT: ULTRASOUND MONITOR ================= -->
+  <g>
+    <!-- Monitor frame -->
+    <rect x="44" y="42" width="292" height="316" rx="14" fill="#07111e" stroke="#164e63" stroke-width="1.5"/>
+    <!-- Monitor top bar -->
+    <rect x="44" y="42" width="292" height="28" rx="14" fill="#0c1e33"/>
+    <rect x="44" y="56" width="292" height="14" fill="#0c1e33"/>
+    <circle cx="62" cy="56" r="4" fill="#22d3ee" class="pulse-dot" filter="url(#glow)"/>
+    <text x="74" y="60" fill="#94a3b8" font-size="10.5" class="mono">US-SCAN // CLAHE + DECOMP</text>
+
+    <!-- Transducer probe head -->
+    <path d="M 168 74 Q 190 66 212 74 L 204 84 L 176 84 Z" fill="#22d3ee" opacity="0.85"/>
+
+    <!-- Ultrasound Sector -->
+    <path d="M 190 78 L 80 282 A 220 220 0 0 0 300 282 Z" fill="url(#beamGrad)" stroke="#0e7490" stroke-width="1" stroke-opacity="0.6"/>
+
+    <!-- Clipped inner sector details -->
+    <g clip-path="url(#sectorClip)">
+      <!-- Concentric depth arcs -->
+      <circle cx="190" cy="78" r="65" fill="none" stroke="#22d3ee" stroke-width="0.7" stroke-opacity="0.25" stroke-dasharray="3 4"/>
+      <circle cx="190" cy="78" r="115" fill="none" stroke="#22d3ee" stroke-width="0.7" stroke-opacity="0.25" stroke-dasharray="3 4"/>
+      <circle cx="190" cy="78" r="165" fill="none" stroke="#22d3ee" stroke-width="0.7" stroke-opacity="0.25" stroke-dasharray="3 4"/>
+      <circle cx="190" cy="78" r="215" fill="none" stroke="#22d3ee" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="3 4"/>
+
+      <!-- Simulated tissue / lesion echo -->
+      <ellipse cx="198" cy="196" rx="34" ry="22" fill="#083344" stroke="#22d3ee" stroke-width="1.2" stroke-opacity="0.5"/>
+      <ellipse cx="198" cy="196" rx="18" ry="11" fill="#0e7490" fill-opacity="0.4"/>
+      <circle cx="198" cy="196" r="4" fill="#67e8f9" class="pulse-dot" filter="url(#glow)"/>
+
+      <!-- Sweeping scan beam -->
+      <g class="sweep-arm">
+        <polygon points="190,78 174,310 206,310" fill="#22d3ee" opacity="0.12"/>
+        <line x1="190" y1="78" x2="190" y2="310" stroke="url(#sweepGrad)" stroke-width="2.2" filter="url(#glow)"/>
+      </g>
+    </g>
+
+    <!-- Acoustic waveform at bottom of monitor -->
+    <path d="M 60 326 L 105 326 L 114 316 L 122 336 L 130 310 L 138 340 L 146 322 L 154 326 L 210 326 L 218 318 L 226 334 L 234 312 L 242 338 L 250 324 L 258 326 L 320 326"
+          fill="none" stroke="#1e293b" stroke-width="1.5"/>
+    <path d="M 60 326 L 105 326 L 114 316 L 122 336 L 130 310 L 138 340 L 146 322 L 154 326 L 210 326 L 218 318 L 226 334 L 234 312 L 242 338 L 250 324 L 258 326 L 320 326"
+          fill="none" stroke="#34d399" stroke-width="1.8" class="wave-line" filter="url(#glow)"/>
+  </g>
+
+  <!-- ================= RIGHT: TITLE & RAG PIPELINE ================= -->
+  <g>
+    <!-- Top Pill Badge -->
+    <rect x="380" y="48" width="322" height="28" rx="14" fill="#0c2438" stroke="#0891b2" stroke-width="1"/>
+    <circle cx="397" cy="62" r="4" fill="#34d399" class="pulse-dot"/>
+    <text x="410" y="66" fill="#67e8f9" font-size="11.5" class="mono">BIOMEDCLIP • ONNX • K=5 CONSENSUS</text>
+
+    <!-- Main Heading -->
+    <text x="380" y="122" fill="#f8fafc" font-size="40" class="title">
+      Ultrasound Report Generator
+    </text>
+    <text x="380" y="164" fill="url(#cyanGrad)" font-size="28" class="title" filter="url(#glow)">
+      US-RAG
+    </text>
+    <text x="498" y="162" fill="#94a3b8" font-size="17" class="subtitle">
+      Retrieval-Augmented Consensus for Low-Resource Reporting
+    </text>
+
+    <!-- Divider -->
+    <line x1="380" y1="184" x2="1152" y2="184" stroke="#1e293b" stroke-width="1.2"/>
+
+    <!-- Pipeline Nodes -->
+    <!-- Connector lines -->
+    <line x1="548" y1="252" x2="600" y2="252" stroke="#0e7490" stroke-width="2"/>
+    <line x1="548" y1="252" x2="600" y2="252" stroke="#22d3ee" stroke-width="2" class="flow-line"/>
+
+    <line x1="768" y1="252" x2="820" y2="252" stroke="#0e7490" stroke-width="2"/>
+    <line x1="768" y1="252" x2="820" y2="252" stroke="#22d3ee" stroke-width="2" class="flow-line"/>
+
+    <line x1="988" y1="252" x2="1040" y2="252" stroke="#0e7490" stroke-width="2"/>
+    <line x1="988" y1="252" x2="1040" y2="252" stroke="#34d399" stroke-width="2" class="flow-line"/>
+
+    <!-- Node 1: BiomedCLIP Encoder -->
+    <g class="card-float-1">
+      <rect x="380" y="210" width="168" height="84" rx="10" fill="#0b192c" stroke="#0891b2" stroke-width="1.2"/>
+      <text x="396" y="234" fill="#22d3ee" font-size="11" class="mono">01 // ENCODE</text>
+      <text x="396" y="256" fill="#f1f5f9" font-size="14.5" class="title">BiomedCLIP</text>
+      <text x="396" y="276" fill="#94a3b8" font-size="11.5" class="subtitle">ONNX Image Tower</text>
+    </g>
+
+    <!-- Node 2: Top-K Retrieval -->
+    <g class="card-float-2">
+      <rect x="600" y="210" width="168" height="84" rx="10" fill="#0b192c" stroke="#0891b2" stroke-width="1.2"/>
+      <text x="616" y="234" fill="#22d3ee" font-size="11" class="mono">02 // RETRIEVE</text>
+      <text x="616" y="256" fill="#f1f5f9" font-size="14.5" class="title">Top-K Similar</text>
+      <text x="616" y="276" fill="#94a3b8" font-size="11.5" class="subtitle">K = 5 • τ = 0.40</text>
+    </g>
+
+    <!-- Node 3: Consensus Fusion -->
+    <g class="card-float-3">
+      <rect x="820" y="210" width="168" height="84" rx="10" fill="#0b192c" stroke="#10b981" stroke-width="1.2"/>
+      <text x="836" y="234" fill="#34d399" font-size="11" class="mono">03 // FUSE</text>
+      <text x="836" y="256" fill="#f1f5f9" font-size="14.5" class="title">Consensus Vote</text>
+      <text x="836" y="276" fill="#94a3b8" font-size="11.5" class="subtitle">Weighted Findings</text>
+    </g>
+
+    <!-- Node 4: Draft Report -->
+    <g class="card-float-1">
+      <rect x="1040" y="210" width="114" height="84" rx="10" fill="#0a2220" stroke="#34d399" stroke-width="1.5"/>
+      <text x="1054" y="234" fill="#6ee7b7" font-size="11" class="mono">04 // OUT</text>
+      <text x="1054" y="256" fill="#ecfdf5" font-size="14" class="title">Draft</text>
+      <text x="1054" y="276" fill="#a7f3d0" font-size="11.5" class="subtitle">Report JSON</text>
+    </g>
+
+    <!-- Footer metadata -->
+    <text x="380" y="344" fill="#64748b" font-size="12" class="mono">
+      FastAPI + Next.js • Daffodil International University • Research Prototype (Not for Clinical Use)
+    </text>
+  </g>
+</svg>
