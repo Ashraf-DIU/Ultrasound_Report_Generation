@@ -6,7 +6,7 @@ services:
     name: ultrasound-report-api
     runtime: python
     plan: free
-    rootDir: ultrasound-report-system/backend
+    rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
