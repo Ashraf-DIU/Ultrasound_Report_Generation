@@ -20,7 +20,7 @@ export default function Uploader({
     setErr(null);
     if (!f) return;
     if (f.type && !ACCEPT.includes(f.type)) {
-      setErr("Please choose an image file (JPG or PNG).");
+      setErr("Unsupported file type. Please choose a JPG, PNG, WEBP, BMP, or TIFF ultrasound image.");
       return;
     }
     if (f.size > MAX_MB * 1024 * 1024) {
@@ -47,14 +47,27 @@ export default function Uploader({
         }}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !disabled && input.current?.click()}
       >
-        <div className="drop-icon">⬆</div>
-        <div>
-          <strong>Drop an ultrasound image here</strong> or click to choose one
+        <div className="drop-icon" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="M12 16V4m0 0l-4 4m4-4l4 4" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+        <div className="drop-title">
+          <strong>Drop an ultrasound image here</strong> or click to browse
         </div>
         <div className="muted small">
-          A single frame or a scanned/printed sheet with several frames. JPG or PNG, up to {MAX_MB} MB.
+          Upload a single B-mode ultrasound frame or a multi-frame scan sheet. Non-ultrasound images are automatically
+          rejected.
+        </div>
+        <div className="format-pills" aria-hidden="true">
+          <span>JPG</span>
+          <span>PNG</span>
+          <span>WEBP</span>
+          <span>TIFF</span>
+          <span>Max {MAX_MB} MB</span>
         </div>
         <input
           ref={input}

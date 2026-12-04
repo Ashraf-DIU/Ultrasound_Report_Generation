@@ -61,13 +61,23 @@ export default function ReportView({ data, imageUrl }: { data: ReportResponse; i
   }
 
   const kept = data.consensus.filter((c) => c.kept);
+  const sim = data.quality.top_similarity ?? 0;
 
   return (
     <div className="report-wrap">
+      <div className="verified-bar no-print">
+        <span className="verified-badge">✓ Verified Ultrasound Scan</span>
+        <span className="verified-meta">
+          Top match similarity <strong>{sim.toFixed(3)}</strong>
+          {data.quality.ood_threshold != null ? ` (threshold ≥ ${data.quality.ood_threshold.toFixed(3)})` : ""} ·{" "}
+          <strong>{data.quality.n_frames}</strong> frame(s) · <strong>{data.method.seconds}s</strong>
+        </span>
+      </div>
+
       {data.quality.warnings.length > 0 && (
         <div className="warn no-print">
           {data.quality.warnings.map((w, i) => (
-            <p key={i}>⚠ {w}</p>
+            <p key={i}>ℹ {w}</p>
           ))}
         </div>
       )}
@@ -77,7 +87,7 @@ export default function ReportView({ data, imageUrl }: { data: ReportResponse; i
         <div className="report-head">
           <div>
             <h2>Ultrasound Report</h2>
-            <div className="badge">AI-generated draft. Requires review by a radiologist.</div>
+            <div className="badge">AI-generated draft · Requires review by a radiologist</div>
           </div>
           <img src={imageUrl} alt="Uploaded ultrasound" className="report-thumb" />
         </div>
@@ -127,62 +137,76 @@ export default function ReportView({ data, imageUrl }: { data: ReportResponse; i
         <p className="disclaimer-print">{data.disclaimer}</p>
 
         <div className="actions no-print">
-          <button onClick={() => window.print()}>Print / Save as PDF</button>
-          <button className="secondary" onClick={download}>Download .txt</button>
-          <button className="secondary" onClick={copy}>{copied ? "Copied" : "Copy text"}</button>
+          <button type="button" onClick={() => window.print()}>
+            Print / Save as PDF
+          </button>
+          <button type="button" className="secondary" onClick={download}>
+            Download .txt
+          </button>
+          <button type="button" className="secondary" onClick={copy}>
+            {copied ? "Copied ✓" : "Copy text"}
+          </button>
         </div>
       </section>
 
       {/* ---------------- how the draft was made ---------------- */}
       <div className="no-print">
         <section className="card">
-          <h3>Frames the system found in your image</h3>
+          <h3>Frames extracted from your ultrasound image</h3>
           <p className="muted small">
-            The image is split into its separate ultrasound frames, the console banner is removed, and contrast is
-            enhanced (CLAHE), the same way the training images were prepared.
+            Panels are isolated, console banners are removed, and contrast is enhanced (CLAHE) to match the reference
+            corpus preprocessing.
           </p>
           <div className="frames">
             {data.frames.map((f) => (
-              <img key={f.index} src={f.thumbnail} alt={`frame ${f.index + 1}`} />
+              <figure key={f.index} className="frame-item">
+                <img src={f.thumbnail} alt={`frame ${f.index + 1}`} />
+                <figcaption>Frame {f.index + 1}</figcaption>
+              </figure>
             ))}
           </div>
         </section>
 
         <section className="card">
-          <h3>Most similar past cases (the evidence for this draft)</h3>
+          <h3>Most similar past cases (evidence for this draft)</h3>
           <p className="muted small">
-            The {data.method.k} most visually similar studies from the reference corpus of {data.method.corpus_size}{" "}
-            radiologist-reported studies. Their findings were voted on, weighted by similarity, and every finding with at
-            least {pct(data.method.tau)} of the vote was kept.
+            Top {data.method.k} visually similar studies from {data.method.corpus_size} radiologist-reported studies.
+            Findings with at least {pct(data.method.tau)} similarity-weighted consensus vote are retained.
           </p>
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Case</th>
-                <th>Similarity</th>
-                <th>Exam</th>
-                <th>Radiologist&apos;s impression</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.similar_cases.map((c, i) => (
-                <tr key={c.study_id + i}>
-                  <td>{i + 1}</td>
-                  <td>{c.study_id}</td>
-                  <td>{c.similarity.toFixed(3)}</td>
-                  <td>{c.exam_type ?? "-"}</td>
-                  <td>{c.impression}</td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Case</th>
+                  <th>Similarity</th>
+                  <th>Exam</th>
+                  <th>Radiologist&apos;s impression</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.similar_cases.map((c, i) => (
+                  <tr key={c.study_id + i}>
+                    <td>{i + 1}</td>
+                    <td>
+                      <span className="case-id">{c.study_id}</span>
+                    </td>
+                    <td>
+                      <span className="sim-chip">{c.similarity.toFixed(3)}</span>
+                    </td>
+                    <td>{c.exam_type ?? "-"}</td>
+                    <td>{c.impression}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="card">
-          <h3>Finding vote</h3>
+          <h3>Consensus finding vote</h3>
           {data.consensus.length === 0 ? (
-            <p className="muted">No findings were voted for, so the normal impression was used.</p>
+            <p className="muted">No pathology findings crossed the consensus threshold, so the normal impression was used.</p>
           ) : (
             <div className="bars">
               {data.consensus.map((c) => (
@@ -200,48 +224,44 @@ export default function ReportView({ data, imageUrl }: { data: ReportResponse; i
             </div>
           )}
           <p className="muted small">
-            Kept: {kept.length ? kept.map((k) => k.label).join(", ") : "none (normal impression)"}. The line marks the
-            {" "}{pct(data.method.tau)} threshold.
+            Kept: {kept.length ? kept.map((k) => k.label).join(", ") : "none (normal impression)"}. The red vertical
+            line marks the {pct(data.method.tau)} consensus threshold.
           </p>
         </section>
 
         {data.classifier.length > 0 && (
           <details className="card">
             <summary>
-              <strong>Image classifier probabilities (supporting, low accuracy)</strong>
+              <strong>Supporting image classifier probabilities (transparency only)</strong>
             </summary>
             <p className="muted small">
-              A linear probe on frozen BiomedCLIP image features. In the paper this model reaches only macro-F1 0.22, so
-              it is shown for transparency and is not used to write the report. &quot;CV AUC&quot; is its
-              cross-validated AUC for that finding.
+              A linear probe on frozen BiomedCLIP image features. In the paper this probe reaches macro-F1 0.22, so it
+              is shown for transparency and is not used to draft the report.
             </p>
-            <table>
-              <thead>
-                <tr>
-                  <th>Finding</th>
-                  <th>Probability</th>
-                  <th>Threshold</th>
-                  <th>CV AUC</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.classifier.map((c) => (
-                  <tr key={c.label} className={c.positive ? "pos" : ""}>
-                    <td>{c.label}</td>
-                    <td>{pct(c.probability)}</td>
-                    <td>{pct(c.threshold)}</td>
-                    <td>{c.cv_auc != null ? c.cv_auc.toFixed(2) : "-"}</td>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Finding</th>
+                    <th>Probability</th>
+                    <th>Threshold</th>
+                    <th>CV AUC</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {data.classifier.map((c) => (
+                    <tr key={c.label} className={c.positive ? "pos" : ""}>
+                      <td>{c.label}</td>
+                      <td>{pct(c.probability)}</td>
+                      <td>{pct(c.threshold)}</td>
+                      <td>{c.cv_auc != null ? c.cv_auc.toFixed(2) : "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </details>
         )}
-
-        <p className="muted small center">
-          Best match similarity {data.quality.top_similarity.toFixed(3)} · {data.quality.n_frames} frame(s) ·{" "}
-          {data.method.seconds}s on the server
-        </p>
       </div>
     </div>
   );

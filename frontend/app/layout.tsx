@@ -15,7 +15,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="nav no-print">
           <div className="container nav-inner">
             <Link href="/" className="brand">
-              US-RAG
+              <span className="brand-mark" aria-hidden="true" />
+              <span>US-RAG</span>
+              <span className="brand-sub">Ultrasound Report Assist</span>
             </Link>
             <nav>
               <Link href="/">Generate</Link>

@@ -25,8 +25,10 @@ import cv2
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from . import preprocess as pp
+from . import validator
 from .bundle import load_bundle
 from .encoder import ImageEncoder, LinearProbe
 from .rag import ConsensusReporter
@@ -36,6 +38,8 @@ log = logging.getLogger("api")
 
 MAX_UPLOAD_MB = float(os.environ.get("MAX_UPLOAD_MB", "10"))
 MAX_FRAMES = int(os.environ.get("MAX_FRAMES", "12"))
+MIN_SIM_ENV = os.environ.get("MIN_ULTRASOUND_SIMILARITY")
+MIN_ULTRASOUND_SIMILARITY = float(MIN_SIM_ENV) if MIN_SIM_ENV else None
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/jpg", "image/bmp", "image/tiff",
                  "image/webp", "application/octet-stream"}
 
@@ -113,6 +117,29 @@ def health():
     return {"status": STATE["status"], "error": STATE["error"]}
 
 
+def _reject_non_ultrasound(
+    reasons: list[str],
+    quality: dict,
+    detail: str,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": detail,
+            "code": "NOT_ULTRASOUND",
+            "is_ultrasound": False,
+            "reasons": reasons,
+            "report": None,
+            "consensus": [],
+            "classifier": [],
+            "similar_cases": [],
+            "frames": [],
+            "quality": quality,
+            "disclaimer": DISCLAIMER,
+        },
+    )
+
+
 @app.get("/api/info")
 def info():
     if STATE["status"] != "ready":
@@ -126,6 +153,8 @@ def info():
         "corpus_size": len(b.studies),
         "k": MODEL["rag"].k,
         "tau": MODEL["rag"].tau,
+        "ood_threshold": cfg.get("ood_threshold"),
+        "strict_ultrasound_gate": True,
         "probe_targets": MODEL["probe"].targets if MODEL["probe"] else [],
         "bundle_version": cfg.get("bundle_version"),
         "created": cfg.get("created"),
@@ -155,29 +184,75 @@ async def report(file: UploadFile = File(...)):
         raise HTTPException(400, str(e)) from e
     del data
 
+    cfg = MODEL["bundle"].config
+    ood_thr = cfg.get("ood_threshold")
+
+    # Stage 1: Visual ultrasound characteristics gate (runs before ONNX inference)
+    raw_panels = validator.extract_raw_panels(bgr, max_frames=MAX_FRAMES)
+    vis = validator.validate_visual_ultrasound(bgr, raw_panels)
+    if not vis.is_ultrasound:
+        log.info("Rejected upload (visual gate): %s | metrics=%s", vis.reasons, vis.metrics)
+        return _reject_non_ultrasound(
+            reasons=vis.reasons,
+            detail="The uploaded image does not appear to be an ultrasound scan. Report generation was blocked.",
+            quality={
+                "is_ultrasound": False,
+                "n_frames": 0,
+                "top_similarity": None,
+                "ood_threshold": ood_thr,
+                "out_of_distribution": False,
+                "warnings": vis.reasons,
+                "checks": vis.metrics,
+            },
+        )
+
     t0 = time.time()
     with _infer_lock:
         frames, boxes = pp.sheet_to_frames(bgr, max_frames=MAX_FRAMES)
         frames_in = [pp.jpeg_roundtrip(f) for f in frames]
         z, _ = MODEL["encoder"].embed_study(frames_in)
+        idx, sims = MODEL["rag"].retrieve(z)
+        top_sim = float(sims[0]) if len(sims) else 0.0
+
+        # Stage 2: Corpus similarity OOD gate — never fabricate findings for OOD images
+        emb_check = validator.validate_embedding_similarity(
+            top_sim, ood_thr, min_similarity_floor=MIN_ULTRASOUND_SIMILARITY
+        )
+        if not emb_check.is_ultrasound:
+            log.info(
+                "Rejected upload (OOD gate): top_sim=%.4f < thr=%s",
+                top_sim,
+                emb_check.metrics.get("ood_threshold"),
+            )
+            return _reject_non_ultrasound(
+                reasons=emb_check.reasons,
+                detail=(
+                    "This image does not match any ultrasound study in the reference corpus "
+                    "(it may not be an ultrasound image or may be an unsupported scan type). "
+                    "No report was generated."
+                ),
+                quality={
+                    "is_ultrasound": False,
+                    "n_frames": len(frames),
+                    "top_similarity": round(top_sim, 4),
+                    "ood_threshold": emb_check.metrics.get("ood_threshold"),
+                    "out_of_distribution": True,
+                    "warnings": emb_check.reasons,
+                    "checks": vis.metrics,
+                },
+            )
+
         out = MODEL["rag"].report(z)
         cls = MODEL["probe"].predict(z) if MODEL["probe"] else []
     elapsed = time.time() - t0
 
-    cfg = MODEL["bundle"].config
     warnings = []
-    ood_thr = cfg.get("ood_threshold")
-    ood = ood_thr is not None and out["top_similarity"] < float(ood_thr)
-    if ood:
-        warnings.append(
-            "This image looks unlike every study in the reference corpus. It "
-            "may not be an ultrasound image, or it may be a type of scan the "
-            "system was not built for. Treat the draft below as unreliable.")
     if len(frames) == 1 and boxes[0] == (0, 0, bgr.shape[1], bgr.shape[0]):
         warnings.append("No separate ultrasound frames were detected; the whole image was used.")
 
     findings_text = " ".join(f"{f['organ']}: {f['text']}" for f in out["findings"])
     return {
+        "is_ultrasound": True,
         "report": {
             "exam_type": out["exam_type"],
             "findings": out["findings"],
@@ -190,11 +265,13 @@ async def report(file: UploadFile = File(...)):
         "frames": [{"index": i, "box": list(map(int, bx)), "thumbnail": _thumb(f)}
                    for i, (f, bx) in enumerate(zip(frames, boxes))],
         "quality": {
+            "is_ultrasound": True,
             "n_frames": len(frames),
             "top_similarity": round(out["top_similarity"], 4),
-            "ood_threshold": ood_thr,
-            "out_of_distribution": bool(ood),
+            "ood_threshold": emb_check.metrics.get("ood_threshold"),
+            "out_of_distribution": False,
             "warnings": warnings,
+            "checks": vis.metrics,
         },
         "method": {
             "k": MODEL["rag"].k,

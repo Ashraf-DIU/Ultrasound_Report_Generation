@@ -15,6 +15,12 @@ export default function About() {
 
       <ol className="steps">
         <li>
+          <strong>Ultrasound validation gate.</strong> Incoming uploads pass a two-stage check (visual acoustic
+          properties such as grayscale dominance and non-document structure, followed by BiomedCLIP corpus similarity
+          against the calibrated out-of-distribution threshold). Non-ultrasound images are rejected without generating a
+          report.
+        </li>
+        <li>
           <strong>Frame decomposition.</strong> A scanned sheet is split into its separate frames using
           connected components and projection-profile grid cuts.
         </li>
