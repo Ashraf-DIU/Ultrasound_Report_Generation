@@ -60,9 +60,7 @@ with similarity and the radiologist's impression), `consensus` (vote per
 finding), `classifier` (linear-probe probabilities), `frames` (thumbnails of
 the detected frames), `quality` (warnings, out-of-distribution flag) and the
 `disclaimer`.
-
 ## Testing without the real model
-
 ```bash
 cd backend
 pip install -r requirements.txt pytest httpx pandas open_clip_torch onnx onnxscript scikit-learn
